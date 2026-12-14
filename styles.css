@@ -1,0 +1,337 @@
+/* Presentation shell: device stage on the left, concept rail on the right (stacks on phones).
+   Single light look, by choice, to match the review decks. */
+:root{
+  --stage:#F9F8F6; --rail:#EDEAE1; --ink:#161D26; --muted:#5F5B55; --line:#E3DFD9; --quiet:#F2F0EC;
+  --frame:#2B2B2D; --ember:"Ember Modern Text","Amazon Ember","Helvetica Neue",Arial,sans-serif; --ember-display:"Ember Modern Display","Ember Modern Text","Amazon Ember","Helvetica Neue",Arial,sans-serif; --accent:#FF6200; --accent-ink:#FFFFFF;
+  --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--stage);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+button{font-family:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:100%}
+
+/* Stage */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px max(24px,env(safe-area-inset-left,0px));min-width:0}
+.toggle{display:inline-flex;background:#EDEAE1;border:0;border-radius:4px;padding:3px}
+.toggle button{border:0;background:transparent;color:var(--muted);font:500 13px/1 var(--sans);padding:8px 16px;border-radius:4px;cursor:pointer}
+.toggle button[aria-checked="true"]{background:var(--ink);color:#fff}
+.toggle button:focus-visible,.arrow:focus-visible,.dot:focus-visible,.hot:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Device: 8px charcoal stroke, 16px corners, for both sizes */
+.device{position:relative;border:8px solid var(--frame);border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 30px 60px -36px rgba(0,0,0,.5)}
+/* .laptop sizes the frame. Desktop sits on a laptop base (front view), like the Migration Ad Journeys prototype. */
+.laptop{display:flex;flex-direction:column;align-items:stretch}
+.laptop.desktop{width:min(100%, 1180px, calc((100vh - 212px) * 1440 / 900))}
+.laptop.mobile{width:min(100%, calc(var(--m-w,390) * 1px), calc((100vh - 180px) * var(--m-w,390) / var(--m-h,844)))}
+.device.desktop{aspect-ratio:1440/900;box-sizing:content-box;width:calc(100% - 16px);border-width:8px 8px 14px;border-radius:16px 16px 0 0}
+.device.mobile{width:100%;aspect-ratio:var(--m-w,390) / var(--m-h,844)}
+.base{position:relative;height:16px;margin-inline:-2.5%;background:linear-gradient(#3A3A3D,var(--frame));border-radius:0 0 14px 14px;box-shadow:0 22px 30px -22px rgba(0,0,0,.45)}
+.base::after{content:"";position:absolute;left:50%;top:0;width:14%;height:6px;transform:translateX(-50%);background:#555;border-radius:0 0 8px 8px}
+.laptop.mobile .base{display:none}
+.vp{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;border-radius:8px}
+.page{position:relative;animation:fade .25s ease}
+.page img{display:block;width:100%;height:auto}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.overlay > *{pointer-events:auto}
+
+/* Empty slate when a step has no screen for this device */
+.slate{position:absolute;inset:0;display:grid;place-content:center;gap:8px;text-align:center;background:repeating-linear-gradient(135deg,#F6F5F2 0 12px,#EFEDE9 12px 24px);color:var(--muted);padding:24px}
+.slate b{font:500 15px/1.3 var(--sans);color:var(--ink)}
+.slate code{font:400 12px/1.4 var(--mono);word-break:break-all}
+
+/* Hotspots: the leading indicator of where to click */
+.hot{position:absolute;border:0;padding:0;background:transparent;border-radius:4px;cursor:pointer}
+/* go.hover / hovers: the screen's own hover fill, shown only under the pointer (multiply keeps the text in the image). */
+.hot.hover:hover,.hovbox:hover{background:#DFDFDB;mix-blend-mode:multiply}
+.hovbox{cursor:default}
+.device.flash .pulse{animation:bump .5s ease 2}
+@keyframes bump{50%{transform:scale(1.6)}}
+/* Hotspot cue sits just outside the box's left edge (over page content), or its right edge near the frame's left side. */
+/* Click cue (option E, corner badge): a 12px orange dot on the target's top-right corner with a halo radiating out. */
+.hot .pulse{left:100%;top:0}
+.pulse{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px rgba(255,255,255,.85);pointer-events:none;z-index:3}
+.pulse::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--accent);animation:halo 1.6s ease-out infinite}
+@keyframes halo{0%{transform:scale(1);opacity:.55}100%{transform:scale(3.4);opacity:0}}
+
+/* Live Ask AWS input. Sizes are in design px, multiplied by --s (viewport width / design width). */
+.askbar{--s:1;position:absolute;display:flex;align-items:center;gap:calc(8px * var(--s));background:#fff;border:0;border-radius:calc(4px * var(--s));padding:0 calc(12px * var(--s)) 0 calc(20px * var(--s));font-family:var(--ember);font-size:calc(14px * var(--s));color:#232F3E;box-shadow:0 calc(2px * var(--s)) calc(12px * var(--s)) rgba(0,0,0,.08);cursor:text;text-align:left}
+/* Desktop: matches the Figma visor at 1440 (600 x 56, 24 from the bottom, centered). */
+.askbar.desktop{left:50%;transform:translateX(-50%);width:calc(600px * var(--s));height:calc(56px * var(--s));bottom:calc(24px * var(--s))}
+.askbar.mobile{font-size:14px;color:#4B4B4B;border:1px solid #8E8E8E;gap:10px;padding-right:max(9px, calc(13px * var(--s)))}
+.askbar.mobile{left:calc(12px * var(--s));right:calc(12px * var(--s));height:max(44px, calc(52px * var(--s)));bottom:calc(16px * var(--s));padding-left:calc(16px * var(--s))}
+.askbar.go{cursor:pointer}
+/* Retracted: the bar shrinks to an "Ask AWS ⌘K" pill while the page scrolls down. */
+.askbar{transition:width .28s cubic-bezier(.2,.7,.2,1),height .28s cubic-bezier(.2,.7,.2,1),left .28s cubic-bezier(.2,.7,.2,1),right .28s cubic-bezier(.2,.7,.2,1),bottom .28s cubic-bezier(.2,.7,.2,1),padding .28s}
+.askbar > :not(.mini):not(.pulse){transition:opacity .15s .1s}
+.askbar .mini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:calc(8px * var(--s));font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.askbar .mini kbd{font:500 calc(11px * var(--s))/1 var(--ember);background:#EDEBE8;color:#232F3E;border-radius:calc(3px * var(--s));padding:calc(4px * var(--s)) calc(5px * var(--s))}
+.askbar.min{cursor:pointer}
+.askbar.min > :not(.mini):not(.pulse){opacity:0;transition:opacity .1s}
+.askbar.min .mini{opacity:1;transition:opacity .15s .12s}
+.askbar.desktop.min{width:calc(160px * var(--s));height:calc(40px * var(--s));bottom:calc(16px * var(--s))}
+.askbar.mobile.min{left:calc(50% - 70px);right:calc(50% - 70px);height:40px;bottom:calc(12px * var(--s))}
+.askbar.mobile .mini{font-size:14px}
+.askbar.mobile .mini kbd{display:none}
+@media (prefers-reduced-motion:reduce){.askbar,.askbar *{transition:none !important}}
+/* Sticky header: a copy of the screen's top strip, shown once the page scrolls. */
+/* Live prototype embed: drawn at its design width and scaled to the frame. It scrolls itself. */
+.vp.is-embed{overflow:hidden}
+.embed{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff;display:block}
+/* The click cue the kit places on a live prototype's next control. It never blocks the click underneath. */
+.overlay > .embcue{pointer-events:none}
+.embcue[hidden]{display:none}
+.slate span{max-width:44ch;margin-inline:auto;text-align:center;font-size:13px;line-height:1.45;color:var(--muted)}
+.stickyhead{position:absolute;top:0;left:0;background-repeat:no-repeat;background-size:100% auto;background-position:top left;pointer-events:none;visibility:hidden;border-radius:8px 8px 0 0}
+.stickyhead.on{visibility:visible}
+/* Pulsing circle over the typing area: the "click here" cue, kept separate from the bar's own design */
+/* The click cue never covers the target: it sits just outside the bar, over the page behind it. */
+.askbar .pulse{left:100%;top:0;pointer-events:none}
+.sq{flex:none;width:calc(8px * var(--s));height:calc(8px * var(--s));background:var(--accent);animation:blink 1.06s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.ask-label{flex:none;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:calc(5px * var(--s))}
+.ask-label::before{content:"✦";color:var(--accent)}
+.prompt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .35s ease,transform .35s ease}
+.prompt.out{opacity:0;transform:translateY(calc(6px * var(--s)))}
+.send{flex:none;width:calc(32px * var(--s));height:calc(32px * var(--s));border-radius:calc(4px * var(--s));background:#EDEBE8;color:#fff;display:grid;place-items:center;font-size:calc(15px * var(--s));font-weight:700}
+
+/* Type steps: the query types itself into the field, with a caret, then submits. */
+.askbar.typing .prompt,.typefield .tf-text{text-overflow:clip;color:#232F3E}
+/* Typing (Figma: prompt to type): black text, black square, thin grey caret, send turns black once there's text. */
+.askbar.typing .prompt{color:#000}
+.askbar.typing .sq{background:#000;animation:none}
+.askbar.typing .prompt::after,.typefield.typing .tf-text::after{content:"";display:inline-block;width:1px;height:1.15em;margin-left:1px;vertical-align:-.2em;background:#8F8B84;animation:blink 1.06s steps(1) infinite}
+.askbar.has-text .send{background:#1B1A18}
+.send svg{width:calc(14.3px * var(--s));height:calc(14.3px * var(--s));display:block}
+.askbar.typer{cursor:text}
+/* Directive (Figma: prompt to type): a "Start typing" badge 13px above the field, left-aligned with it. */
+.callout{position:absolute;inset:0;pointer-events:none;z-index:2}
+.callout .badge{position:absolute;left:0;bottom:calc(100% + 13px * var(--s));display:flex;align-items:center;gap:calc(10px * var(--s));width:max-content;max-width:100%;padding:calc(8px * var(--s)) calc(20px * var(--s)) calc(8px * var(--s)) calc(16px * var(--s));background:var(--accent);color:#F5F3EF;border-radius:2px;font:400 max(12px, calc(14px * var(--s)))/1.5 var(--ember);text-align:left;white-space:normal}
+.callout .badge i{flex:none;width:max(5px, calc(7px * var(--s)));height:max(5px, calc(7px * var(--s)));background:#F5F3EF}
+.askbar.mobile .callout .badge{font-size:13px;padding:6px 12px;bottom:calc(100% + 10px)}
+.ready .callout,.askbar.min .callout{display:none}
+/* Suggestions rise from behind the bar once the trigger word is typed. */
+.sugg{position:absolute;left:0;right:0;bottom:100%;overflow:hidden;pointer-events:none;padding:0 calc(16px * var(--s));margin:0 calc(-16px * var(--s))}
+.sugg-in{display:flex;flex-direction:column;gap:calc(8px * var(--s));padding:calc(16px * var(--s)) calc(24px * var(--s));background:#F8F6F4;border-radius:calc(4px * var(--s)) calc(4px * var(--s)) 0 0;box-shadow:0 0 calc(16px * var(--s)) rgba(0,0,0,.04);transform:translateY(100%);opacity:0;transition:transform .4s cubic-bezier(.2,.7,.2,1),opacity .2s}
+.ready .sugg{pointer-events:auto}
+.ready .sugg-in{transform:none;opacity:1}
+.askbar.min .sugg{display:none}
+.sugg-row{all:unset;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:calc(14px * var(--s));line-height:1.5;color:#3D3B37;border-radius:4px}
+.sugg-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sugg-row b{font-weight:500;color:#1B1A18}
+.sugg-row svg{flex:none;width:calc(16px * var(--s));height:calc(16px * var(--s))}
+.sugg-row:hover span{text-decoration:underline}
+.sugg-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.askbar.mobile .sugg-row{font-size:13px}
+@media (prefers-reduced-motion:reduce){.sugg-in{transition:none}}
+.typefield{display:flex;align-items:center;cursor:text;border-radius:calc(4px * var(--s));font-family:var(--ember);font-size:calc(var(--fs,15) * 1px * var(--s));text-align:left;padding:0 calc(8px * var(--s))}
+.typefield.typing{background:var(--tf-bg,#fff)}
+.typefield::before{display:none}
+.typefield .tf-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+
+/* Mobile half sheet (Figma: Drag / 3 Half sheet). Sizes in design px × --s. */
+.sheet{position:absolute;left:0;right:0;bottom:0;height:calc(var(--h,422) * 1px * var(--s));display:flex;flex-direction:column;background:#F8F6F4;border-radius:calc(4px * var(--s)) calc(4px * var(--s)) 0 0;box-shadow:0 calc(-2px * var(--s)) calc(16px * var(--s)) rgba(0,0,0,.12);font-family:var(--ember);transition:height .38s cubic-bezier(.2,.8,.2,1);z-index:4}
+.sheet.dragging{transition:none}
+.sh-head{position:relative;flex:none;height:calc(56px * var(--s));overflow:hidden;background:#fff;border-radius:calc(4px * var(--s)) calc(4px * var(--s)) 0 0;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none}
+.sheet.dragging .sh-head{cursor:grabbing}
+.sh-handle{position:absolute;left:50%;top:calc(6px * var(--s));width:calc(24px * var(--s));height:calc(3px * var(--s));margin-left:calc(-12px * var(--s));background:#D9D7D2;border-radius:2px}
+.sheet.cue-up .sh-handle{animation:nudge-up 1.4s ease-in-out infinite}
+.sheet.cue-down .sh-handle{animation:nudge-down 1.4s ease-in-out infinite}
+.sh-cue{position:absolute;left:50%;top:calc(3px * var(--s));width:0;height:0;pointer-events:none;z-index:5;transition:opacity .2s}
+.sheet.done .sh-cue,.sheet.is-closed .sh-cue{opacity:0}
+@keyframes nudge-up{50%{transform:translateY(-2px)}}
+@keyframes nudge-down{50%{transform:translateY(2px)}}
+.sh-ic{position:absolute;top:calc(20px * var(--s));width:calc(16px * var(--s));height:calc(16px * var(--s));display:grid;place-items:center;color:#000;padding:0;border:0;background:none}
+.sh-ic svg{height:100%;width:auto;display:block}
+.sh-menu{left:calc(16px * var(--s))} .sh-menu svg{height:81%}
+.sh-gear{left:calc(52px * var(--s))}
+.sh-close{right:calc(16px * var(--s));cursor:pointer} .sh-close svg{height:84%}
+.sh-title{font-family:var(--ember-display);font-weight:400;font-size:calc(20px * var(--s));line-height:1.2;color:#161D26}
+.sh-body{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:calc(16px * var(--s));padding:0 calc(16px * var(--s))}
+.sh-body > :first-child{margin-top:calc(16px * var(--s))}
+.sh-q{align-self:flex-end;margin:0;flex:none;background:#EDECE8;padding:calc(10px * var(--s)) calc(12px * var(--s));border-radius:calc(4px * var(--s)) calc(4px * var(--s)) 0 calc(4px * var(--s));font-size:calc(14px * var(--s));color:#1B1A18}
+.sh-a{margin:0;flex:none;font-size:calc(14px * var(--s));line-height:1.6;color:#3D3B37}
+.sh-input{flex:none;height:calc(64px * var(--s));display:flex;align-items:center;gap:calc(8px * var(--s));padding:0 calc(12px * var(--s)) 0 calc(20px * var(--s));background:#fff;border-radius:calc(4px * var(--s)) calc(4px * var(--s)) 0 0;box-shadow:0 calc(-2px * var(--s)) calc(4px * var(--s)) rgba(0,0,0,.08);font-size:calc(14px * var(--s));color:#8B8780}
+.sh-input span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-send{flex:none;width:calc(32px * var(--s));height:calc(32px * var(--s));border-radius:calc(4px * var(--s));background:#EDECE8;color:#fff;display:grid;place-items:center}
+.sh-send svg{width:calc(10.3px * var(--s));height:auto}
+.sh-disc{flex:none;height:calc(24px * var(--s));background:#fff;border-top:1px solid #EDECE8;padding:calc(7px * var(--s)) calc(20px * var(--s)) 0;font:400 calc(8px * var(--s))/1 var(--mono);color:#8B8780;white-space:nowrap;overflow:hidden}
+.toggle button:disabled{opacity:.35;cursor:not-allowed}
+
+/* Prompt to scroll: orange "Scroll" badge (same style as "Start typing") over an orange circle with a down arrow. */
+.scrollcue{all:unset;pointer-events:auto;position:absolute;left:50%;bottom:6%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(10px * var(--s));cursor:pointer;z-index:3}
+.device.has-bar .scrollcue{bottom:calc(104px * var(--s))}
+.sc-badge{display:flex;align-items:center;gap:calc(10px * var(--s));padding:calc(8px * var(--s)) calc(20px * var(--s)) calc(8px * var(--s)) calc(16px * var(--s));background:var(--accent);color:#F5F3EF;border-radius:2px;font:400 max(12px, calc(14px * var(--s)))/1.5 var(--ember);white-space:nowrap}
+.sc-badge i{flex:none;width:max(5px, calc(7px * var(--s)));height:max(5px, calc(7px * var(--s)));background:#F5F3EF}
+.sc-circ{position:relative;display:grid;place-items:center;width:max(32px, calc(44px * var(--s)));height:max(32px, calc(44px * var(--s)));border-radius:50%;background:var(--accent);color:#fff;animation:nudge 1.4s ease-in-out infinite}
+.sc-circ::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--accent);z-index:-1;animation:halo-sm 1.6s ease-out infinite}
+@keyframes halo-sm{0%{transform:scale(1);opacity:.45}100%{transform:scale(1.8);opacity:0}}
+.sc-circ svg{width:45%;height:45%;transform:rotate(90deg)}
+.scrollcue:focus-visible .sc-circ{outline:2px solid var(--ink);outline-offset:3px}
+
+/* Scroll and wait prompts: icon chips, no step copy */
+.chip{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;border:0;background:var(--ink);color:#fff;font:500 13px/1 var(--sans);padding:10px 14px;border-radius:999px;cursor:pointer;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);white-space:nowrap}
+.chip .ico{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);font-size:12px}
+.chip.scroll .ico{animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(3px)}}
+.timer{position:absolute;inset:0;display:grid;place-items:center;background:rgba(22,29,38,.18)}
+.timer span{background:var(--ink);color:#fff;font:600 14px/1.3 var(--sans);padding:12px 18px;border-radius:999px}
+
+/* Step dots under the device */
+/* Arrows and dots sit centered under the screen; the concept count is centered below them. */
+.steps{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:12px;width:100%}
+.steps #prev{grid-column:2}
+.arrow{width:36px;height:36px;border-radius:4px;border:0;background:#000;color:#fff;font-size:16px;cursor:pointer}
+.arrow:hover{background:#2B2B2D}
+.arrow{position:relative}
+.arrow .pulse{display:none;left:100%;top:0}
+.arrow.cue:not(:disabled) .pulse{display:block}
+.arrow:disabled{opacity:1;cursor:default;background:#EDEAE1;color:#A7A29B}
+.dots{display:flex;gap:6px}
+.stepcount{grid-column:1 / -1;grid-row:2;justify-self:center;font:400 12px/1 var(--mono);color:var(--muted);white-space:nowrap}
+.stepcount b{font-weight:500;color:var(--ink)}
+.dot{width:10px;height:10px;padding:0;border-radius:0;border:0;background:#E2DED3;cursor:pointer}
+/* One square per step of the current concept group, clustered by version. Current version tinted orange; current step solid orange. */
+.dots{gap:14px;align-items:center}
+.dgroup{display:flex;gap:6px}
+.dot.step.in{background:#FFC7A3}
+.dot.step.on{background:var(--accent)}
+
+/* Dock: hides the rail so the device grows into the freed space. */
+.dockbtn{position:fixed;top:24px;right:max(24px,env(safe-area-inset-right,0px));z-index:5;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:#F5F3EF;color:var(--ink);cursor:pointer}
+.dockbtn:hover{background:#F9F8F6}
+.dockbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app.docked{grid-template-columns:minmax(0,1fr)}
+.app.docked .rail{display:none}
+.dockbtn .i-expand,.app.docked .dockbtn .i-shrink{display:none}
+.app.docked .dockbtn .i-expand{display:block}
+/* Docked: tighter chrome (toggle sits in the control row), and the frames grow to fill the height. */
+.app.docked .stage{padding:16px 72px;gap:12px}
+.app.docked .laptop.desktop{width:min(100%, calc((100vh - 150px) * 1440 / 900 + 16px))}
+.app.docked .laptop.mobile{width:min(100%, calc((100vh - 136px) * var(--m-w,390) / var(--m-h,844)))}
+.steps .toggle{grid-column:1;grid-row:1;justify-self:start}
+#project{padding-right:48px}
+
+/* Rail */
+.rail{background:var(--rail);border-left:0;padding:36px max(32px,env(safe-area-inset-right,0px)) 32px 32px;display:flex;flex-direction:column;gap:28px;min-width:0;overflow-y:auto;max-height:100vh;position:sticky;top:0}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+h1{font:600 26px/1.15 var(--sans);letter-spacing:-.01em;margin:0;text-wrap:balance}
+#project,.brief-k{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#project{color:#000}
+.brief{margin-top:14px}
+.brief[hidden]{display:none}
+.brief p{margin:0}
+.brief-k{margin-bottom:6px !important}
+.brief-t{font-size:14px;line-height:1.45;color:var(--ink)}
+.brief-from{margin-top:6px !important;font:400 12px/1.3 var(--mono);color:var(--muted)}
+.brief-from a{color:var(--ink);text-underline-offset:3px}
+.brief-from .ph{border-bottom:1px dotted currentColor}
+.brief-from .ext{display:inline-block;vertical-align:-1px;margin-left:5px}
+.versions{margin-top:24px;font-size:13px;color:var(--muted)}
+.versions summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.versions summary::-webkit-details-marker{display:none}
+.versions summary .v{font:500 12px/1 var(--mono);color:var(--ink);background:var(--quiet);border:1px solid var(--line);padding:4px 6px;border-radius:2px}
+.versions summary .more{font:400 12px/1 var(--mono);text-decoration:underline;text-underline-offset:3px}
+.versions[open] summary .more{display:none}
+.versions ol{list-style:none;margin:12px 0 0;padding:0 0 0 12px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.versions li b{font:500 12px/1 var(--mono);color:var(--ink)}
+.versions li p{margin:3px 0 0;color:var(--ink)}
+.list{display:flex;flex-direction:column;gap:4px}
+.concept{all:unset;display:grid;grid-template-columns:24px minmax(0,max-content) auto minmax(0,1fr) auto;align-items:center;row-gap:0;gap:8px;padding:10px 12px 10px 14px;cursor:pointer;background:#F5F3EF;border-radius:4px}
+.concept:hover{background:#F0EDE7}
+.concept[aria-current="true"]{background:#F9F8F6;padding-block:16px}
+.concept .num{font:400 12px/1 var(--mono);color:var(--muted)}
+.concept .name{grid-column:2;font-weight:500;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.concept .pill{grid-column:5}
+.concept[aria-current="true"] .name{font-weight:600}
+.concept .cur{grid-column:3;width:8px;height:8px;background:var(--accent)}
+.concept:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Grouped versions (1a, 1b, 1c): one raised container (L1) holds the heading and the versions,
+   which sit on it as floating items (L2), per the Design Playground elevation pattern. The a/b/c letters line up under the number. */
+.cgroup{display:flex;flex-direction:column;gap:4px;padding:4px;background:#F5F3EF;border-radius:4px}
+.cgroup-h{display:flex;gap:8px;align-items:center;margin:0;padding:10px 8px 6px 10px}
+.cgroup-h .num{font:400 12px/1 var(--mono);color:var(--muted)}
+.cgroup-h .name{font-weight:400;line-height:1.3}
+.cgroup .concept{background:#F1EEE7;padding-left:10px}
+.cgroup .concept:hover{background:#ECE8DF}
+.cgroup .concept[aria-current="true"]{background:#F9F8F6}
+.cgroup + .concept,.concept + .cgroup,.cgroup + .cgroup{margin-top:8px}
+.pill{font:500 11px/1 var(--sans);padding:5px 8px;border-radius:0;background:#fff;border:0;color:var(--ink);white-space:nowrap}
+.concept[aria-current="true"] .pill{background:var(--accent);color:#000}
+/* KPI + data section: dark mode elevation levels from the Design Playground (Level 1 frame).
+   canvas L0 → raised L1 → floating L2; sunken L-1 sits below the canvas. */
+.detail{--el-canvas:#13100B;--el-raised:#1D1913;--el-floating:#26231C;--el-sunken:#000000;--el-title:#FFFFFF;--el-body:#E3DED6;--el-muted:#A7A29B;display:flex;flex-direction:column;gap:30px;background:var(--el-canvas);color:var(--el-body);border-radius:4px;padding:16px}
+.detail .eyebrow{color:var(--el-muted)}
+.detail .eyebrow{letter-spacing:.1em} /* section labels here match "Guardrails" */
+.detail h2{margin:0;font:600 18px/1.25 var(--sans)}
+.detail p{margin:0}
+.block .eyebrow{margin-bottom:8px}
+.concept .story{grid-column:2 / -1;display:block;margin-top:8px;font-size:14px;line-height:1.45;color:var(--ink);animation:fade .25s ease}
+.concept .hyp-in{margin-top:12px}
+.concept .story-k{display:block;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:6px 0 6px}
+.hyp{border-left:3px solid var(--accent);padding-left:12px}
+.kpi-primary{font-weight:500;color:var(--el-title)}
+.guard{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.guard li{font:400 12px/1 var(--mono);background:var(--el-floating);color:var(--el-body);border:0;padding:6px 7px;border-radius:0}
+.guard-k{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--el-muted);margin-top:16px;display:block}
+.src{display:block;font:400 11px/1.4 var(--mono);color:var(--muted);margin-top:6px}
+/* Current data: filled panel of black tiles with mini charts (ref: Design Playground "Sound familiar?" stats) */
+.datapanel{margin-inline:-8px;--tile:var(--el-floating);--tile-ink:var(--el-title);--tile-muted:#A7A29B;--viz-a:#FF7A2A;--viz-b:#FFDA45;--viz-c:#6CE05B;background:var(--el-raised);border-radius:4px;padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.research{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.datapanel .panel-k{grid-column:1 / -1;color:var(--el-muted);margin:8px 4px 2px}
+.tile{background:var(--tile);color:var(--tile-ink);border-radius:2px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tile.wide,.tile.note,.tile:has(.line),.tile:last-child:nth-child(odd){grid-column:1 / -1}
+.tile .big{font:500 40px/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .cap{margin:0;font-size:13px;line-height:1.4;color:var(--el-body)}
+.tile .src{color:var(--tile-muted);margin-top:0}
+.src-link{color:#fff;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.src-link.todo{color:var(--tile-muted);text-decoration-style:dotted;cursor:help}
+.tile.note{background:var(--el-sunken);border:0;border-radius:0}
+/* Expected value: today → if → then, with [bracketed] fill-ins */
+.tile.value{grid-column:1 / -1;gap:8px}
+.val-k{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--viz-a);margin-bottom:2px}
+.val-row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;margin:0;font-size:14px;line-height:1.4;color:var(--el-body)}
+.val-tag{font:500 11px/1.9 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--el-muted)}
+.val-out{color:var(--el-title);font-weight:500}
+.fillin{color:var(--viz-b);border-bottom:1px dashed currentColor;white-space:nowrap}
+.viz{min-height:0}
+.viz.dots{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px;max-width:100%}
+.viz.dots i{aspect-ratio:1;background:#fff;transform:scale(.62)}
+.viz.dots i.on{background:var(--viz-a)}
+.viz.squares{--h:84px;position:relative;height:var(--h)}
+.viz.squares i{position:absolute;bottom:0;width:calc(var(--h) * var(--w) / 100);height:calc(var(--h) * var(--w) / 100)}
+.viz.squares .a{right:0;background:var(--viz-a)}
+.viz.squares .b{right:calc(var(--h) * (var(--wa) - var(--w)) / 100);background:var(--viz-b)}
+.viz.line{height:72px;margin-inline:-12px}
+.viz.line svg{display:block;width:100%;height:100%}
+.viz.line polyline{fill:none;stroke:var(--viz-c);stroke-width:2.5;stroke-linejoin:round}
+.srcdata{margin-top:4px}
+.srcdata summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--mono);color:var(--tile-muted);padding:4px 0}
+.srcdata summary::-webkit-details-marker{display:none}
+.srcdata summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.srcdata[open] summary::after{transform:translateY(1px) rotate(-135deg)}
+.srcdata summary:hover{color:#fff}
+.srcdata summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.srcdata[open] > :not(summary){margin-top:10px}
+.minis{display:flex;gap:20px;flex-wrap:wrap;padding-top:4px}
+.minis b{display:block;font:500 18px/1.1 var(--sans);font-variant-numeric:tabular-nums}
+.minis span{display:block;font-size:12px;color:var(--tile-muted);margin-top:3px}
+
+@media (max-width: 980px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;max-height:none;border-left:0;border-top:0;padding:28px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
+  .stage{padding:16px}
+  .dockbtn{display:none}
+  .app.docked .rail{display:flex}
+  .app.docked .stage{padding:16px}
+  .steps .toggle{grid-column:1 / -1;grid-row:3}
+  .app.docked .laptop.mobile{width:min(100%, calc(var(--m-w,390) * 1px))}
+  .laptop.desktop{width:94%}
+  .laptop.mobile{width:min(100%, calc(var(--m-w,390) * 1px))}
+}
+@media (prefers-reduced-motion: reduce){
+  .page{animation:none} .sq{animation:none} .pulse::after,.chip.scroll .ico,.sheet .sh-handle,.sc-circ,.sc-circ::after{animation:none} .prompt{transition:none}
+}

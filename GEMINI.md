@@ -1,0 +1,1 @@
+Read and follow `AGENTS.md` in this folder before making any change. In short: edit only `content.js` and `screens/`, keep every field as it is, never invent numbers (use `[brackets]`), interview the user field by field when starting a new prototype, and run `python3 build.py` when done.
